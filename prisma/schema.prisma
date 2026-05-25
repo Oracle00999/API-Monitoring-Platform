@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String            @id @default(uuid())
+  email                String            @unique
+  name                 String?
+  passwordHash         String            @map("password_hash")
+  workspaceMemberships WorkspaceMember[]
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Workspace {
+  id            String            @id @default(uuid())
+  name          String
+  members       WorkspaceMember[]
+  monitors      Monitor[]
+  incidents     Incident[]
+  alertChannels AlertChannel[]
+  alertEvents   AlertEvent[]
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  userId      String        @map("user_id")
+  workspaceId String        @map("workspace_id")
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@index([workspaceId])
+  @@map("workspace_members")
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+model Monitor {
+  id                   String        @id @default(uuid())
+  workspaceId          String        @map("workspace_id")
+  name                 String
+  url                  String
+  method               HttpMethod    @default(GET)
+  expectedStatusCode   Int           @default(200) @map("expected_status_code")
+  timeoutMs            Int           @default(10000) @map("timeout_ms")
+  intervalSeconds      Int           @default(300) @map("interval_seconds")
+  failureThreshold     Int           @default(3) @map("failure_threshold")
+  recoveryThreshold    Int           @default(1) @map("recovery_threshold")
+  consecutiveFailures  Int           @default(0) @map("consecutive_failures")
+  consecutiveSuccesses Int           @default(0) @map("consecutive_successes")
+  status               MonitorStatus @default(UNKNOWN)
+  lastCheckedAt        DateTime?     @map("last_checked_at")
+  nextCheckAt          DateTime?     @default(now()) @map("next_check_at")
+  checkResults         CheckResult[]
+  incidents            Incident[]
+  alertEvents          AlertEvent[]
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([status, nextCheckAt])
+  @@map("monitors")
+}
+
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+  HEAD
+  OPTIONS
+}
+
+enum MonitorStatus {
+  UNKNOWN
+  UP
+  DOWN
+  DEGRADED
+  PAUSED
+}
+
+model CheckResult {
+  id                 String      @id @default(uuid())
+  monitorId          String      @map("monitor_id")
+  status             CheckStatus
+  responseStatusCode Int?        @map("response_status_code")
+  responseTimeMs     Int?        @map("response_time_ms")
+  errorMessage       String?     @map("error_message")
+  checkedAt          DateTime    @default(now()) @map("checked_at")
+
+  monitor Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId])
+  @@index([checkedAt])
+  @@map("check_results")
+}
+
+enum CheckStatus {
+  SUCCESS
+  FAILURE
+}
+
+model Incident {
+  id            String         @id @default(uuid())
+  workspaceId   String         @map("workspace_id")
+  monitorId     String         @map("monitor_id")
+  status        IncidentStatus @default(OPEN)
+  failureReason String?        @map("failure_reason")
+  startedAt     DateTime       @default(now()) @map("started_at")
+  resolvedAt    DateTime?      @map("resolved_at")
+  durationMs    Int?           @map("duration_ms")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  alertEvents   AlertEvent[]
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  monitor   Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([monitorId])
+  @@index([status])
+  @@map("incidents")
+}
+
+enum IncidentStatus {
+  OPEN
+  RESOLVED
+}
+
+model AlertChannel {
+  id          String           @id @default(uuid())
+  workspaceId String           @map("workspace_id")
+  type        AlertChannelType @default(WEBHOOK)
+  name        String
+  url         String
+  isActive    Boolean          @default(true) @map("is_active")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  events    AlertEvent[]
+
+  @@index([workspaceId])
+  @@map("alert_channels")
+}
+
+model AlertEvent {
+  id                 String              @id @default(uuid())
+  workspaceId        String              @map("workspace_id")
+  monitorId          String?             @map("monitor_id")
+  incidentId         String?             @map("incident_id")
+  alertChannelId     String?             @map("alert_channel_id")
+  eventType          AlertEventType      @map("event_type")
+  deliveryStatus     AlertDeliveryStatus @default(PENDING) @map("delivery_status")
+  responseStatusCode Int?                @map("response_status_code")
+  errorMessage       String?             @map("error_message")
+  payload            Json?
+  sentAt             DateTime?           @map("sent_at")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  monitor      Monitor?      @relation(fields: [monitorId], references: [id], onDelete: SetNull)
+  incident     Incident?     @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  alertChannel AlertChannel? @relation(fields: [alertChannelId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([monitorId])
+  @@index([incidentId])
+  @@index([alertChannelId])
+  @@index([eventType])
+  @@index([deliveryStatus])
+  @@map("alert_events")
+}
+
+enum AlertChannelType {
+  WEBHOOK
+}
+
+enum AlertEventType {
+  INCIDENT_OPENED
+  INCIDENT_RESOLVED
+}
+
+enum AlertDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
