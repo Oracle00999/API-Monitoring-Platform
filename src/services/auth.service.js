@@ -82,6 +82,10 @@ const loginUser = async ({ email, password }) => {
     throw new AppError("Invalid email or password", 401);
   }
 
+  if (!userWithPassword.passwordHash) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
   const passwordMatches = await bcrypt.compare(password, userWithPassword.passwordHash);
 
   if (!passwordMatches) {

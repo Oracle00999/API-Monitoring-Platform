@@ -40,6 +40,16 @@ PORT
 DATABASE_URL
 JWT_SECRET
 JWT_EXPIRES_IN
+APP_BASE_URL
+FRONTEND_URL
+OAUTH_SUCCESS_REDIRECT_URL
+OAUTH_FAILURE_REDIRECT_URL
+GOOGLE_CLIENT_ID
+GOOGLE_CLIENT_SECRET
+GOOGLE_REDIRECT_URI
+GITHUB_CLIENT_ID
+GITHUB_CLIENT_SECRET
+GITHUB_REDIRECT_URI
 REDIS_URL
 CHECK_SCHEDULER_INTERVAL_MS
 CHECK_SCHEDULER_BATCH_SIZE
@@ -124,6 +134,30 @@ Current user:
 ```bash
 GET /auth/me
 ```
+
+OAuth sign in:
+
+```bash
+GET /auth/google
+GET /auth/google/callback
+GET /auth/github
+GET /auth/github/callback
+```
+
+Local OAuth callback URLs:
+
+```txt
+http://localhost:4000/auth/google/callback
+http://localhost:4000/auth/github/callback
+```
+
+OAuth success redirects to `OAUTH_SUCCESS_REDIRECT_URL` with `token` and `provider` query parameters. If it is not set, it falls back to:
+
+```txt
+FRONTEND_URL/oauth/callback
+```
+
+OAuth failure redirects to `OAUTH_FAILURE_REDIRECT_URL`, or `FRONTEND_URL/login`, with an `oauth_error` query parameter.
 
 ## Workspaces
 

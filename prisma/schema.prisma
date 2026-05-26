@@ -11,12 +11,30 @@ model User {
   id                   String            @id @default(uuid())
   email                String            @unique
   name                 String?
-  passwordHash         String            @map("password_hash")
+  passwordHash         String?           @map("password_hash")
+  oauthAccounts        OAuthAccount[]
   workspaceMemberships WorkspaceMember[]
   createdAt            DateTime          @default(now()) @map("created_at")
   updatedAt            DateTime          @updatedAt @map("updated_at")
 
   @@map("users")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  email             String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@index([email])
+  @@map("oauth_accounts")
 }
 
 model Workspace {
