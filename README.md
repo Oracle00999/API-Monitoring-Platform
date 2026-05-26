@@ -1,5 +1,7 @@
 # API Monitoring Backend
 
+# Pingbase Backend
+
 Backend API for an API monitoring platform. It supports users, workspaces, monitors, scheduled checks, incidents, webhook alerts, and dashboard metrics.
 
 ## Setup
