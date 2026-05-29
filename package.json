@@ -10,6 +10,10 @@
     "worker": "node src/workers/check-worker.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "render:build": "npm install && npm run prisma:generate",
+    "render:start": "npm run prisma:deploy && npm start",
+    "render:worker": "npm run prisma:deploy && npm run worker",
     "test": "echo \"No tests configured yet\""
   },
   "keywords": [],

@@ -24,6 +24,10 @@ npm start
 npm run worker
 npm run prisma:generate
 npm run prisma:migrate
+npm run prisma:deploy
+npm run render:build
+npm run render:start
+npm run render:worker
 ```
 
 Run the API and worker in separate terminals during development:
@@ -32,6 +36,44 @@ Run the API and worker in separate terminals during development:
 npm run dev
 npm run dev:worker
 ```
+
+To run the API and background worker in one process, set:
+
+```txt
+START_WORKER=true
+```
+
+Then start the API normally:
+
+```bash
+npm start
+```
+
+## Render Deployment
+
+Automatic monitoring checks can run in either a separate worker service or inside the web service.
+
+For a single Render Web Service, set:
+
+```txt
+START_WORKER=true
+```
+
+Then use:
+
+```txt
+Build Command: npm run render:build
+Start Command: npm run render:start
+```
+
+For larger deployments, keep the API and worker separate:
+
+```txt
+Web Service Start Command: npm run render:start
+Background Worker Start Command: npm run render:worker
+```
+
+Both modes need `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, OAuth, and scheduler settings. `REDIS_URL` must point to a reachable Redis instance from Render; without Redis, automatic checks cannot queue or run.
 
 ## Environment
 
@@ -53,6 +95,7 @@ GITHUB_CLIENT_ID
 GITHUB_CLIENT_SECRET
 GITHUB_REDIRECT_URI
 REDIS_URL
+START_WORKER
 CHECK_SCHEDULER_INTERVAL_MS
 CHECK_SCHEDULER_BATCH_SIZE
 CORS_ORIGINS

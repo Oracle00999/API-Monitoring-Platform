@@ -16,6 +16,14 @@ const toList = (value) => {
     .filter(Boolean);
 };
 
+const toBoolean = (value, fallback = false) => {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  return ["1", "true", "yes", "on"].includes(String(value).toLowerCase());
+};
+
 const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   port: toNumber(process.env.PORT, 4000),
@@ -34,6 +42,7 @@ const env = {
   githubClientSecret: process.env.GITHUB_CLIENT_SECRET,
   githubRedirectUri: process.env.GITHUB_REDIRECT_URI,
   redisUrl: process.env.REDIS_URL || "redis://127.0.0.1:6379",
+  startWorker: toBoolean(process.env.START_WORKER),
   checkSchedulerIntervalMs: toNumber(process.env.CHECK_SCHEDULER_INTERVAL_MS, 30000),
   checkSchedulerBatchSize: toNumber(process.env.CHECK_SCHEDULER_BATCH_SIZE, 100),
   corsOrigins: toList(process.env.CORS_ORIGINS),
